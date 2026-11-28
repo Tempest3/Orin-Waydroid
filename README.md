@@ -54,7 +54,7 @@ The first start downloads Play Store / Play Services updates; let them finish be
 | `sudo ./install.sh check` | preflight only, changes nothing |
 | `./install.sh status` | what is installed / running |
 | `sudo ./install.sh gpu-off` | back to software rendering (SwiftShader) |
-| `sudo ./install.sh ui` | for VNC use: hide the mouse pointer, evenly spaced and taller (112dp) 3-button nav bar; `ui-off` removes it. Restart Android afterwards |
+| `sudo ./install.sh ui` | for VNC use: hide the mouse pointer, evenly spaced and taller (112dp) 3-button nav bar that full-screen apps cannot hide; `ui-off` removes it. Restart Android afterwards |
 | `sudo ./install.sh uninstall` | remove the kernel entry, GPU overlay and (optionally) Waydroid |
 
 ## What it changes
