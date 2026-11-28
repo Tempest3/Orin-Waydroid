@@ -13,6 +13,7 @@
 # Android picks them up at its next start (waydroid session stop/start).
 #   sudo jetson/ui.sh apply [names...]   (default: all)        sudo jetson/ui.sh undo
 #   sudo jetson/ui.sh navbar always|auto                       jetson/ui.sh navbar   (show)
+#   sudo jetson/ui.sh pointer hide|show                         jetson/ui.sh pointer  (show)
 set -euo pipefail
 . "$(dirname "$0")/../lib/common.sh"
 navbar_mode() {  # current mode from the rc file: always | auto | none
@@ -25,7 +26,14 @@ if [ "${1:-}" = navbar ] && [ -z "${2:-}" ]; then
   esac
   exit 0
 fi
-case ${1:-apply}:${2:-} in navbar:always|navbar:auto|navbar:) ;; navbar:*) die "usage: ui.sh navbar always|auto";; esac
+if [ "${1:-}" = pointer ] && [ -z "${2:-}" ]; then
+  [ -f "$UI_OVERLAY_DIR/OrinNoCursor/OrinNoCursor.apk" ] && echo "mouse pointer: hidden" || echo "mouse pointer: shown"
+  exit 0
+fi
+case ${1:-apply}:${2:-} in
+  navbar:always|navbar:auto|navbar:|pointer:hide|pointer:show) ;;
+  navbar:*) die "usage: ui.sh navbar always|auto";; pointer:*) die "usage: ui.sh pointer hide|show";;
+esac
 need_root
 SRC=$(cd "$(dirname "$0")/../overlays" && pwd)
 DST=$UI_OVERLAY_DIR
@@ -84,5 +92,12 @@ case ${1:-apply} in
       *) die "usage: ui.sh navbar always|auto";;
     esac
     running && ok "applied to the running Android" || ok "takes effect when Android starts";;
-  *) die "usage: ui.sh apply [${ALL[*]}] | undo | navbar [always|auto]";;
+  pointer)
+    if [ "$2" = hide ]; then
+      install -D -m 0644 "$SRC/OrinNoCursor.apk" "$DST/OrinNoCursor/OrinNoCursor.apk"; ok "mouse pointer: hidden"
+    else
+      rm -rf "$DST/OrinNoCursor"; ok "mouse pointer: shown"
+    fi
+    if running; then say "Restart Android to apply (waydroid session stop, then start it again)"; fi;;
+  *) die "usage: ui.sh apply [${ALL[*]}] | undo | navbar [always|auto] | pointer [hide|show]";;
 esac

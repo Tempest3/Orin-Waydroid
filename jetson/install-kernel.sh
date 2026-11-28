@@ -33,8 +33,11 @@ say "Building /boot/initrd-waydroid from the stock /boot/initrd"
 R=$W/initrd; mkdir -p "$R"
 (cd "$R" && zcat /boot/initrd | cpio -id --quiet --no-absolute-filenames)
 M=$R/usr/lib/modules
-[ -d "$M/$KREL_STOCK" ] || die "stock initrd has no modules for $KREL_STOCK"
-(cd "$M/$KREL_STOCK" && find . -name '*.ko*' | sort) > "$W/modlist"
+# the stock kernel version follows L4T updates (R39.2.0: 6.8.12-1021-tegra, R39.2.2: 6.8.12-1029-tegra)
+KS=$(ls "$M" 2>/dev/null | grep -E '^[0-9.]+-[0-9]+-tegra$' | head -1)
+[ -n "$KS" ] && [ "$(ls "$M" | wc -l)" = 1 ] || die "stock initrd: expected one */lib/modules/<version>-tegra, found: $(ls "$M" 2>/dev/null | tr '\n' ' ')"
+ok "stock initrd modules: $KS"
+(cd "$M/$KS" && find . -name '*.ko*' | sort) > "$W/modlist"
 mkdir -p "$M/$KREL"
 while read -r f; do
   src=/lib/modules/$KREL/$f
@@ -43,7 +46,7 @@ while read -r f; do
   install -D -m644 "$src" "$M/$KREL/$f"
 done < "$W/modlist"
 cp "/lib/modules/$KREL"/modules.{builtin,builtin.modinfo,order} "$M/$KREL/"
-rm -rf "${M:?}/$KREL_STOCK"
+rm -rf "${M:?}/$KS"
 depmod -b "$R/usr" "$KREL"
 [ -s "$M/$KREL/modules.dep" ] || die "depmod produced no modules.dep for the initrd"
 (cd "$R" && find . | LC_ALL=C sort | cpio -o -H newc -R 0:0 --quiet | gzip -9 -n) > /boot/initrd-waydroid.new

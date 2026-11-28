@@ -4,9 +4,9 @@
 OW_VERSION=$(cat "$(dirname "${BASH_SOURCE[0]}")/../VERSION")
 
 # Supported platform: JetPack 7.2 = L4T R39.2 on a Jetson Orin Nano developer kit.
-L4T_RELEASE=39.2.0
-L4T_TAG="R39 (release), REVISION: 2.0"
-KREL_STOCK=6.8.12-1021-tegra
+L4T_RELEASE=39.2.0                 # the kernel release is built from these sources
+L4T_TESTED="2.0 2.2"               # R39.2.x revisions tested on a dev kit (/etc/nv_tegra_release "REVISION: 2.N")
+KREL_STOCK=6.8.12-1021-tegra       # stock kernel of R39.2.0 (its config is the build base); R39.2.2: 6.8.12-1029-tegra
 KREL=6.8.12-1021-tegra-waydroid
 WAYDROID_VERSION=1.6.3          # patches/waydroid/0001 is written against this version
 # Apps that get Waydroid's mouse-to-touch conversion (persist.waydroid.fake_touch, comma-separated). Unity games
@@ -28,6 +28,9 @@ LIBDRM_SHA256=fc68f9d0ba2ea63c9432a299e14fea09fad7a8a66e8039fcd7802ca59f77b4f5
 LIBELF_URL=https://fossies.org/linux/misc/old/libelf-0.8.13.tar.gz
 LIBELF_SHA256=591a9b4ec81c1f2042a97aa60564e0cb79d041c52faa7416acb38bc95bd2c76d
 
+# Where install.sh downloads the release from when there is no ./dist and no --from: the release of this version.
+OW_RELEASE_URL=${OW_RELEASE_URL:-https://github.com/Tempest3/Orin-Waydroid/releases/download/v$OW_VERSION}
+
 # Release artifact names (build/package.sh writes them, install.sh reads them).
 ART_KERNEL=orin-waydroid-kernel-$KREL-$OW_VERSION.tar.zst
 ART_MESA=orin-waydroid-mesa-android-$OW_VERSION.tar.zst
@@ -43,6 +46,12 @@ ask() {  # ask "question" default(y|n) → returns 0 for yes
   [ "${OW_YES:-0}" = 1 ] && return 0
   read -r -p "$1 [$([ "$def" = y ] && echo Y/n || echo y/N)] " a || true
   a=${a:-$def}; [[ $a =~ ^[Yy] ]]
+}
+choose() {  # choose "question" default(y|n) → 0 for yes. Unlike ask, --yes (or no terminal) takes the default.
+  local def=${2:-n} a
+  if [ "${OW_YES:-0}" = 1 ] || [ ! -t 0 ]; then a=$def; echo "$1 -> $([ "$def" = y ] && echo yes || echo no) (default)"
+  else read -r -p "$1 [$([ "$def" = y ] && echo Y/n || echo y/N)] " a || true; a=${a:-$def}; fi
+  [[ $a =~ ^[Yy] ]]
 }
 sha256_check() {  # sha256_check file expected
   echo "$2  $1" | sha256sum -c --status - || die "checksum mismatch: $1"
