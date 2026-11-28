@@ -22,16 +22,16 @@ once) and a Google account.
 
 ```sh
 git clone https://github.com/Tempest3/Orin-Waydroid.git orin-waydroid && cd orin-waydroid
-REL=https://github.com/Tempest3/Orin-Waydroid/releases/download/v0.1.3
+REL=https://github.com/Tempest3/Orin-Waydroid/releases/download/v0.1.4
 sudo ./install.sh --from $REL   # checks the system, installs the Waydroid kernel as an extra boot entry
 sudo reboot                     # choose "waydroid kernel" in the boot menu
-cd orin-waydroid && sudo ./install.sh --from https://github.com/Tempest3/Orin-Waydroid/releases/download/v0.1.3
-                                # installs Waydroid + GAPPS images, enables the GPU
+cd orin-waydroid && sudo ./install.sh --from https://github.com/Tempest3/Orin-Waydroid/releases/download/v0.1.4
+                                # installs Waydroid + GAPPS images, enables the GPU, UI tweaks
 waydroid show-full-ui        # as your normal user, in the desktop session
 ```
 
 The release tarballs are on the [releases page](https://github.com/Tempest3/Orin-Waydroid/releases)
-(latest: [v0.1.3](https://github.com/Tempest3/Orin-Waydroid/releases/tag/v0.1.3)). `install.sh` downloads them and
+(latest: [v0.1.4](https://github.com/Tempest3/Orin-Waydroid/releases/tag/v0.1.4)). `install.sh` downloads them and
 checks `SHA256SUMS`. To install offline, put the tarballs and `SHA256SUMS` in `./dist` and leave out `--from`.
 
 Then register for the Play Store (Google requires this for uncertified devices):
