@@ -3,6 +3,7 @@
 
   extlinux.py add <conf> <out> [--default]   clone LABEL primary → LABEL waydroid (Image-/initrd-waydroid, psi=1)
   extlinux.py remove <conf> <out>            drop LABEL waydroid; DEFAULT waydroid → primary
+  extlinux.py default <conf> <out> <label>   DEFAULT <label> (primary or waydroid; the entry must exist)
 
 An entry is its 'LABEL' line plus the indented, non-empty lines after it; comments and blank lines stay put.
 """
@@ -34,12 +35,14 @@ def entry(segs, name):
 
 
 def set_default(segs, name):
-    for s in segs:
+    """Rewrite the global DEFAULT line (before the first entry), or add one there if there is none."""
+    for i, s in enumerate(segs):
         if s[0] == "text" and re.match(r"DEFAULT\s", s[1]):
             s[1] = f"DEFAULT {name}\n"
             return
         if s[0] == "entry":
-            break
+            segs.insert(i, ["text", f"DEFAULT {name}\n"])
+            return
 
 
 def add(segs, make_default):
@@ -90,6 +93,10 @@ if __name__ == "__main__":
         add(segs, "--default" in sys.argv[4:])
     elif cmd == "remove":
         remove(segs)
+    elif cmd == "default" and len(sys.argv) == 5 and sys.argv[4] in ("primary", "waydroid"):
+        if entry(segs, sys.argv[4]) is None:
+            sys.exit(f"no LABEL {sys.argv[4]} in {src}")
+        set_default(segs, sys.argv[4])
     else:
         sys.exit(__doc__)
     out = render(segs)

@@ -8,6 +8,8 @@
 #   sudo ./install.sh gpu          enable GPU acceleration (NVK + Zink overlay)    | gpu-off: back to software
 #   sudo ./install.sh ui           UI tweaks (default in the guided install): no mouse pointer, phone-style
 #                                  3-button nav bar, taller and always visible        | ui-off: remove
+#   sudo ./install.sh default waydroid|primary   which kernel boots by default (no argument: show it);
+#                                  the other entry stays in the boot menu
 #   sudo ./install.sh gapps-id     print the Google Services ID to register the device for the Play Store
 #        ./install.sh status       show what is installed
 #   sudo ./install.sh uninstall    remove everything this script added (stock kernel is never touched)
@@ -30,7 +32,7 @@ while [ $# -gt 0 ]; do
     --make-default) MAKE_DEFAULT=1; shift;;
     --yes|-y) export OW_YES=1; shift;;
     --no-ui) UI=0; shift;;
-    -h|--help) sed -n 2,18p "$0"; exit 0;;
+    -h|--help) sed -n 2,20p "$0"; exit 0;;
     *) args+=("$1"); shift;;
   esac
 done
@@ -91,6 +93,20 @@ do_kernel() {
   bash "$HERE/jetson/install-kernel.sh" "$t"
 }
 do_waydroid() { need_root; running_waydroid_kernel || die "boot the Waydroid kernel first (uname -r = $(uname -r))"; bash "$HERE/jetson/setup-waydroid.sh"; }
+do_default() {  # do_default [primary|waydroid]
+  local ext=/boot/extlinux/extlinux.conf cur
+  cur=$(awk '/^DEFAULT[ \t]/ {print $2; exit}' "$ext")
+  if [ -z "${1:-}" ]; then echo "default boot entry: ${cur:-none (first entry)}"; return; fi
+  case $1 in primary|waydroid) ;; *) die "usage: $0 default waydroid|primary";; esac
+  need_root
+  [ "$cur" = "$1" ] && { ok "default boot entry is already $1"; return; }
+  [ "$1" = waydroid ] && { [ -f /boot/Image-waydroid ] && [ -f /boot/initrd-waydroid ] || die "Waydroid kernel not installed (sudo $0 kernel)"; }
+  cp -a "$ext" "$ext.orin-waydroid-default.bak"
+  python3 "$HERE/lib/extlinux.py" default "$ext" "$ext.new" "$1" || { rm -f "$ext.new"; die "extlinux edit failed; nothing changed"; }
+  grep -q '^LABEL primary' "$ext.new" || { rm -f "$ext.new"; die "extlinux edit failed; nothing changed"; }
+  mv "$ext.new" "$ext"; sync
+  ok "default boot entry: ${cur:-none} -> $1 (backup: $ext.orin-waydroid-default.bak); takes effect at the next reboot"
+}
 do_ui()       { need_root; bash "$HERE/jetson/ui.sh" apply; }
 do_gpu()      { need_root; local t; t=$(fetch_artifact "$ART_MESA"); bash "$HERE/jetson/gpu.sh" apply "$t"; }
 
@@ -104,6 +120,7 @@ case $CMD in
   gpu-off)   need_root; bash "$HERE/jetson/gpu.sh" undo;;
   ui)        do_ui;;
   ui-off)    need_root; bash "$HERE/jetson/ui.sh" undo;;
+  default)   do_default "${args[1]:-}";;
   gapps-id)  need_root; bash "$HERE/jetson/gapps-id.sh";;
   status)    bash "$HERE/jetson/status.sh";;
   uninstall) need_root; bash "$HERE/jetson/uninstall.sh";;

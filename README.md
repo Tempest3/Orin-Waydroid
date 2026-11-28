@@ -50,6 +50,7 @@ The first start downloads Play Store / Play Services updates; let them finish be
 |---|---|
 | `--from <dir\|url>` | where the release tarballs are (default `./dist`, then `$OW_RELEASE_URL`) |
 | `--make-default` | boot the Waydroid kernel by default (the stock entry stays in the menu) |
+| `sudo ./install.sh default waydroid\|primary` | switch which kernel boots by default, any time (no argument: show it) |
 | `--yes` | don't ask |
 | `sudo ./install.sh check` | preflight only, changes nothing |
 | `./install.sh status` | what is installed / running |
