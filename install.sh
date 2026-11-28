@@ -8,6 +8,8 @@
 #   sudo ./install.sh gpu          enable GPU acceleration (NVK + Zink overlay)    | gpu-off: back to software
 #   sudo ./install.sh ui           UI tweaks (default in the guided install): no mouse pointer, phone-style
 #                                  3-button nav bar, taller and always visible        | ui-off: remove
+#   sudo ./install.sh navbar always|auto   nav bar always visible (default with the UI tweaks) or auto-hiding in
+#                                  full-screen apps (no argument: show it)
 #   sudo ./install.sh default waydroid|primary   which kernel boots by default (no argument: show it);
 #                                  the other entry stays in the boot menu
 #   sudo ./install.sh gapps-id     print the Google Services ID to register the device for the Play Store
@@ -32,7 +34,7 @@ while [ $# -gt 0 ]; do
     --make-default) MAKE_DEFAULT=1; shift;;
     --yes|-y) export OW_YES=1; shift;;
     --no-ui) UI=0; shift;;
-    -h|--help) sed -n 2,20p "$0"; exit 0;;
+    -h|--help) sed -n 2,22p "$0"; exit 0;;
     *) args+=("$1"); shift;;
   esac
 done
@@ -121,6 +123,7 @@ case $CMD in
   ui)        do_ui;;
   ui-off)    need_root; bash "$HERE/jetson/ui.sh" undo;;
   default)   do_default "${args[1]:-}";;
+  navbar)    bash "$HERE/jetson/ui.sh" navbar "${args[1]:-}";;
   gapps-id)  need_root; bash "$HERE/jetson/gapps-id.sh";;
   status)    bash "$HERE/jetson/status.sh";;
   uninstall) need_root; bash "$HERE/jetson/uninstall.sh";;

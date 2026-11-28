@@ -50,6 +50,7 @@ The first start downloads Play Store / Play Services updates; let them finish be
 |---|---|
 | `--from <dir\|url>` | where the release tarballs are (default `./dist`, then `$OW_RELEASE_URL`) |
 | `--make-default` | boot the Waydroid kernel by default (the stock entry stays in the menu) |
+| `sudo ./install.sh navbar always\|auto` | nav bar always visible (the default with the UI tweaks) or auto-hiding in full-screen apps; applies immediately |
 | `sudo ./install.sh default waydroid\|primary` | switch which kernel boots by default, any time (no argument: show it) |
 | `--yes` | don't ask |
 | `sudo ./install.sh check` | preflight only, changes nothing |

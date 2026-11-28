@@ -6,13 +6,26 @@
 #                     back+home at the left edge, recents at the right edge)
 #   OrinNavBarHeight  112dp navigation bar (phone-sized at density 180: easier to hit over VNC)
 #   navbar-visible    orin-waydroid-ui.rc sets secure nav_bar_force_visible=1 at every boot: full-screen apps can't
-#                     hide the nav bar
+#                     hide the nav bar. `ui.sh navbar auto` switches the rc to deleting the setting instead (Android's
+#                     normal auto-hide in full-screen apps); `apply` keeps that choice.
 # Overlays (built by build/overlays.sh, shipped as overlays/*.apk) go to Waydroid's /system/product/overlay and the
 # rc file to /system/etc/init, both through the root overlay /var/lib/waydroid/overlay. Survive `waydroid upgrade`.
 # Android picks them up at its next start (waydroid session stop/start).
 #   sudo jetson/ui.sh apply [names...]   (default: all)        sudo jetson/ui.sh undo
+#   sudo jetson/ui.sh navbar always|auto                       jetson/ui.sh navbar   (show)
 set -euo pipefail
 . "$(dirname "$0")/../lib/common.sh"
+navbar_mode() {  # current mode from the rc file: always | auto | none
+  if [ ! -f "$UI_RC" ]; then echo none; elif grep -q 'settings delete' "$UI_RC"; then echo auto; else echo always; fi
+}
+if [ "${1:-}" = navbar ] && [ -z "${2:-}" ]; then
+  case $(navbar_mode) in
+    always) echo "navigation bar: always visible";; auto) echo "navigation bar: auto-hides in full-screen apps";;
+    none) echo "navigation bar: Android default (auto-hides; UI tweak not installed)";;
+  esac
+  exit 0
+fi
+case ${1:-apply}:${2:-} in navbar:always|navbar:auto|navbar:) ;; navbar:*) die "usage: ui.sh navbar always|auto";; esac
 need_root
 SRC=$(cd "$(dirname "$0")/../overlays" && pwd)
 DST=$UI_OVERLAY_DIR
@@ -25,6 +38,16 @@ settings_now() {  # change the setting in a running Android too, so it doesn't w
   running || return 0
   waydroid shell -- settings "$@" >/dev/null 2>&1 || warn "could not run: settings $*"
 }
+write_rc() {  # write_rc always|auto: what the init script does at every boot
+  local what='put secure nav_bar_force_visible 1' why='keep the navigation bar visible in full-screen apps'
+  [ "$1" = auto ] && { what='delete secure nav_bar_force_visible'; why='navigation bar auto-hides in full-screen apps (Android default)'; }
+  mkdir -p "$(dirname "$RC")"
+  printf '%s\n' "# orin-waydroid (jetson/ui.sh navbar $1): $why" "on property:sys.boot_completed=1" \
+    "    exec_background - root root -- /system/bin/logwrapper /system/bin/cmd settings $what" > "$RC"
+  chmod 0644 "$RC"
+  # shellcheck disable=SC2086
+  settings_now $what
+}
 
 case ${1:-apply} in
   apply)
@@ -33,15 +56,11 @@ case ${1:-apply} in
     for n in "${names[@]}"; do
       case $n in
         navbar-visible)
-          mkdir -p "$(dirname "$RC")"
-          cat > "$RC" <<'EOF'
-# orin-waydroid (jetson/ui.sh): keep the navigation bar visible in full-screen apps
-on property:sys.boot_completed=1
-    exec_background - root root -- /system/bin/logwrapper /system/bin/cmd settings put secure nav_bar_force_visible 1
-EOF
-          chmod 0644 "$RC"
-          settings_now put secure nav_bar_force_visible 1
-          ok "navigation bar always visible (nav_bar_force_visible=1 at every boot)";;
+          if [ "$(navbar_mode)" = auto ]; then
+            ok "navigation bar: keeping your auto-hide choice (sudo ./install.sh navbar always to change)"
+          else
+            write_rc always; ok "navigation bar always visible (nav_bar_force_visible=1 at every boot)"
+          fi;;
         *)
           [ -f "$SRC/$n.apk" ] || die "no overlays/$n.apk (build/overlays.sh); names: ${ALL[*]}"
           install -D -m 0644 "$SRC/$n.apk" "$DST/$n/$n.apk"
@@ -58,5 +77,12 @@ EOF
     else
       say "Android keeps nav_bar_force_visible=1 until: sudo waydroid shell -- settings delete secure nav_bar_force_visible"
     fi;;
-  *) die "usage: ui.sh apply [${ALL[*]}] | undo";;
+  navbar)
+    case ${2:-} in
+      always) write_rc always; ok "navigation bar: always visible (full-screen apps can't hide it)";;
+      auto)   write_rc auto;   ok "navigation bar: auto-hides in full-screen apps (swipe up from the bottom edge to show it)";;
+      *) die "usage: ui.sh navbar always|auto";;
+    esac
+    running && ok "applied to the running Android" || ok "takes effect when Android starts";;
+  *) die "usage: ui.sh apply [${ALL[*]}] | undo | navbar [always|auto]";;
 esac
