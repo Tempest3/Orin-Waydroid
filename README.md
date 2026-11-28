@@ -106,7 +106,7 @@ Android to the GPU. It asks two questions about how you'll use Android:
   mouse arrow shows up in the remote picture. Answer **no** (the default) if you use a mouse on the Jetson's
   own monitor, because the pointer must stay visible then.
 - *"Do you want the 3-button nav bar to auto-hide?"*: the back / home / recent-apps bar at the bottom.
-  **No** (the default) keeps it always visible, which is easiest from a phone. **Yes** lets games and videos
+  **No** (the default) keeps it always visible, with apps fitted above it; easiest from a phone. **Yes** lets games and videos
   use the whole screen, but you then have to swipe up from the very bottom edge to get the bar back. Over a
   remote-desktop app on a phone that can be awkward, especially if the phone uses gesture navigation itself
   (the swipe goes to your phone instead).
@@ -141,7 +141,7 @@ word, each command shows the current setting.
 |---|---|---|
 | `sudo ./install.sh default waydroid` | the Waydroid kernel starts automatically | you use Android most of the time, or the Jetson has no monitor |
 | `sudo ./install.sh default primary` | the normal JetPack kernel starts automatically | you mostly use the Jetson for other work and only sometimes want Android (pick "waydroid kernel" in the boot menu then) |
-| `sudo ./install.sh navbar always` | nav bar always visible, apps can't hide it | you control Android from a phone or tablet over VNC |
+| `sudo ./install.sh navbar always` | nav bar always visible; apps can't hide it or draw behind it, they get the screen above it | you control Android from a phone or tablet over VNC |
 | `sudo ./install.sh navbar auto` | nav bar hides in full-screen apps (Android's normal behaviour) | you use a mouse or touchscreen on the Jetson and want games/videos full screen |
 | `sudo ./install.sh pointer hide` | Android's mouse pointer is invisible | remote control (VNC) or touchscreen |
 | `sudo ./install.sh pointer show` | the mouse pointer is visible | you use a mouse on the Jetson's own monitor |
@@ -206,7 +206,8 @@ certification message and games that ignore swipes.
     (Waydroid's SystemUI otherwise picks a desktop layout on this display). One makes the bar 112dp tall
     (phone-sized). With `pointer hide`, one makes the mouse pointer transparent.
   - The init script `/var/lib/waydroid/overlay/system/etc/init/orin-waydroid-ui.rc` sets or clears
-    `nav_bar_force_visible` at every Android start (`navbar always` / `auto`).
+    `nav_bar_force_visible` and `nav_bar_kids_mode` at every Android start (`navbar always` / `auto`).
+    The second turns on Android 13's kids-mode window layout, which keeps apps above the bar instead of behind it.
 
 Details: [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md). Problems: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 

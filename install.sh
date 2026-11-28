@@ -173,7 +173,7 @@ Question: should the navigation bar (back / home / recent apps buttons) hide its
   yes - games and videos get the whole screen; to bring the bar back you swipe up from the very bottom edge.
         Over a remote-desktop app that swipe can be hard to do, depending on your phone's own settings (with
         gesture navigation on the phone, the swipe goes to the phone instead of to Android on the Jetson).
-  no  - the bar always stays visible and full-screen apps get a slightly smaller area. Recommended for remote use.
+  no  - the bar always stays visible and apps use the screen above it (slightly smaller). Recommended for remote use.
   (Change it any time: sudo ./install.sh navbar always|auto)
 EOF
       if choose "Do you want the 3-button nav bar to auto-hide?" n; then NAVBAR=auto; else NAVBAR=always; fi

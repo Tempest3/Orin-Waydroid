@@ -5,8 +5,10 @@
 #   OrinNavBar        evenly spaced phone-style 3-button navigation (Waydroid's SystemUI picks a desktop layout:
 #                     back+home at the left edge, recents at the right edge)
 #   OrinNavBarHeight  112dp navigation bar (phone-sized at density 180: easier to hit over VNC)
-#   navbar-visible    orin-waydroid-ui.rc sets secure nav_bar_force_visible=1 at every boot: full-screen apps can't
-#                     hide the nav bar. `ui.sh navbar auto` switches the rc to deleting the setting instead (Android's
+#   navbar-visible    orin-waydroid-ui.rc sets secure nav_bar_force_visible=1 and nav_bar_kids_mode=1 at every
+#                     boot: full-screen apps can't hide the nav bar, and Android 13's kids mode (WMShell
+#                     KidsModeTaskOrganizer) puts all apps in a root task that ends above the bar, so they can't
+#                     draw behind it either (force_visible alone keeps the bar but apps still lay out under it). `ui.sh navbar auto` switches the rc to deleting the setting instead (Android's
 #                     normal auto-hide in full-screen apps); `apply` keeps that choice.
 # Overlays (built by build/overlays.sh, shipped as overlays/*.apk) go to Waydroid's /system/product/overlay and the
 # rc file to /system/etc/init, both through the root overlay /var/lib/waydroid/overlay. Survive `waydroid upgrade`.
@@ -36,6 +38,7 @@ case ${1:-apply}:${2:-} in
 esac
 need_root
 SRC=$(cd "$(dirname "$0")/../overlays" && pwd)
+NAVBAR_KEYS="nav_bar_force_visible nav_bar_kids_mode"   # Settings.Secure keys; both 1 = bar locked, apps above it
 DST=$UI_OVERLAY_DIR
 RC=$UI_RC
 ALL=(OrinNoCursor OrinNavBar OrinNavBarHeight navbar-visible)
@@ -47,14 +50,16 @@ settings_now() {  # change the setting in a running Android too, so it doesn't w
   waydroid shell -- settings "$@" >/dev/null 2>&1 || warn "could not run: settings $*"
 }
 write_rc() {  # write_rc always|auto: what the init script does at every boot
-  local what='put secure nav_bar_force_visible 1' why='keep the navigation bar visible in full-screen apps'
-  [ "$1" = auto ] && { what='delete secure nav_bar_force_visible'; why='navigation bar auto-hides in full-screen apps (Android default)'; }
+  local op=put val=1 why='keep the navigation bar visible; apps are laid out above it'
+  [ "$1" = auto ] && { op=delete val=; why='navigation bar auto-hides in full-screen apps (Android default)'; }
+  local k lines=("# orin-waydroid (jetson/ui.sh navbar $1): $why" "on property:sys.boot_completed=1")
+  for k in $NAVBAR_KEYS; do
+    lines+=("    exec_background - root root -- /system/bin/logwrapper /system/bin/cmd settings $op secure $k${val:+ $val}")
+  done
   mkdir -p "$(dirname "$RC")"
-  printf '%s\n' "# orin-waydroid (jetson/ui.sh navbar $1): $why" "on property:sys.boot_completed=1" \
-    "    exec_background - root root -- /system/bin/logwrapper /system/bin/cmd settings $what" > "$RC"
+  printf '%s\n' "${lines[@]}" > "$RC"
   chmod 0644 "$RC"
-  # shellcheck disable=SC2086
-  settings_now $what
+  for k in $NAVBAR_KEYS; do settings_now "$op" secure "$k" ${val:+"$val"}; done
 }
 
 case ${1:-apply} in
@@ -67,7 +72,7 @@ case ${1:-apply} in
           if [ "$(navbar_mode)" = auto ]; then
             ok "navigation bar: keeping your auto-hide choice (sudo ./install.sh navbar always to change)"
           else
-            write_rc always; ok "navigation bar always visible (nav_bar_force_visible=1 at every boot)"
+            write_rc always; ok "navigation bar always visible, apps laid out above it (set at every boot)"
           fi;;
         *)
           [ -f "$SRC/$n.apk" ] || die "no overlays/$n.apk (build/overlays.sh); names: ${ALL[*]}"
@@ -80,14 +85,14 @@ case ${1:-apply} in
     for d in "$DST"/Orin*; do [ -d "$d" ] && rm -rf "$d" && ok "removed overlay $(basename "$d")"; done
     if [ -f "$RC" ]; then rm -f "$RC"; ok "removed $(basename "$RC")"; fi
     if running; then
-      settings_now delete secure nav_bar_force_visible
+      for k in $NAVBAR_KEYS; do settings_now delete secure "$k"; done
       say "Restart Android to unload the overlays"
     else
-      say "Android keeps nav_bar_force_visible=1 until: sudo waydroid shell -- settings delete secure nav_bar_force_visible"
+      say "Android keeps the locked nav bar until, with Android running: sudo ./install.sh navbar auto (before ui-off)"
     fi;;
   navbar)
     case ${2:-} in
-      always) write_rc always; ok "navigation bar: always visible (full-screen apps can't hide it)";;
+      always) write_rc always; ok "navigation bar: always visible, apps are laid out above it";;
       auto)   write_rc auto;   ok "navigation bar: auto-hides in full-screen apps (swipe up from the bottom edge to show it)";;
       *) die "usage: ui.sh navbar always|auto";;
     esac
