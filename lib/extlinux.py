@@ -4,6 +4,7 @@
   extlinux.py add <conf> <out> [--default]   clone LABEL primary → LABEL waydroid (Image-/initrd-waydroid, psi=1)
   extlinux.py remove <conf> <out>            drop LABEL waydroid; DEFAULT waydroid → primary
   extlinux.py default <conf> <out> <label>   DEFAULT <label> (primary or waydroid; the entry must exist)
+  extlinux.py root <conf> <label>            print the entry's root= value (empty if none); writes nothing
 
 An entry is its 'LABEL' line plus the indented, non-empty lines after it; comments and blank lines stay put.
 """
@@ -87,6 +88,13 @@ def remove(segs):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["root"] and len(sys.argv) == 4:
+        e = entry(parse(open(sys.argv[2]).read()), sys.argv[3])
+        if e is None:
+            sys.exit(f"no LABEL {sys.argv[3]} in {sys.argv[2]}")
+        m = next((re.search(r"(?:^|\s)root=(\S+)", l) for l in e[2] if l.split()[0] == "APPEND"), None)
+        print(m.group(1) if m else "")
+        sys.exit(0)
     cmd, src, dst = sys.argv[1:4]
     segs = parse(open(src).read())
     if cmd == "add":

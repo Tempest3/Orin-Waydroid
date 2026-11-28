@@ -13,6 +13,12 @@ BK=/boot/orin-waydroid-backup-$TS
 W=$(mktemp -d /var/tmp/orin-waydroid.XXXXXX)
 trap 'rm -rf "$W"' EXIT
 
+# Target: the disk this system runs from (microSD, NVMe SSD or USB); 'primary' must boot it (check.sh explains).
+RDEV=$(root_dev); PROOT=$(python3 "$(dirname "$0")/../lib/extlinux.py" root "$EXT" primary)
+[ -n "$RDEV" ] && [ "$(resolve_dev "${PROOT:-none}")" = "$RDEV" ] ||
+  die "boot entry 'primary' (root=${PROOT:-none}) does not boot this system ($RDEV); run: sudo ./install.sh check"
+say "Target: $(disk_kind "$RDEV") $RDEV (root=$PROOT)"
+
 say "Unpacking $(basename "$TAR")"
 tar -C "$W" -xf "$TAR"
 [ -f "$W/boot/Image-waydroid" ] && [ -f "$W/lib/modules/$KREL/modules.dep" ] || die "tarball lacks boot/Image-waydroid or modules for $KREL"

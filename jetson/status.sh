@@ -4,6 +4,7 @@ set -uo pipefail
 . "$(dirname "$0")/../lib/common.sh"
 say "orin-waydroid $OW_VERSION"
 echo "  running kernel:   $(uname -r)$([ "$(uname -r)" = "$KREL" ] && echo '  (Waydroid kernel)')"
+r=$(root_dev); echo "  system disk:      $(disk_kind "$r") (${r:-?})"
 [ -f "/lib/modules/$KREL/modules.dep" ] && echo "  installed kernel: $KREL" || echo "  installed kernel: no"
 grep -q '^LABEL waydroid' /boot/extlinux/extlinux.conf 2>/dev/null && echo "  boot entry:       waydroid ($(grep -m1 '^DEFAULT' /boot/extlinux/extlinux.conf))" || echo "  boot entry:       none"
 if command -v waydroid >/dev/null; then

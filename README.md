@@ -22,6 +22,9 @@ Android-capable kernel and a graphics driver that lets Android use the Orin GPU.
 You need:
 
 - A Jetson Orin Nano developer kit with **JetPack 7.2 installed and working** (it boots to the Ubuntu desktop).
+- JetPack on a **microSD card or an NVMe SSD** (a USB drive works too). The installer puts everything on the
+  disk your Ubuntu is running from, and finds it by itself. If you have JetPack on two disks, boot the one
+  you want Waydroid on before installing; the installer warns you about the other one.
 - An internet connection and about 8 GB of free space.
 - A Google account (for the Play Store).
 - A monitor and keyboard on the Jetson are strongly recommended for the install. You need them to use the
@@ -189,7 +192,7 @@ certification message and games that ignore swipes.
 
 ## What it changes
 
-- **Kernel**: an extra extlinux entry `waydroid` booting `/boot/Image-waydroid` (6.8.12-1021-tegra-waydroid).
+- **Kernel**: on the disk Ubuntu runs from (microSD, NVMe SSD or USB; `install.sh check` shows which), an extra extlinux entry `waydroid` booting `/boot/Image-waydroid` (6.8.12-1021-tegra-waydroid).
   This is the L4T R39.2 kernel rebuilt with binder/binderfs, PSI and the networking options Android's `netd`
   needs (`CONFIG_IPV6_MULTIPLE_TABLES`, without which Android has no network at all), plus NVIDIA's
   out-of-tree modules rebuilt to match. Its initrd is built from the stock one. The stock kernel, initrd and

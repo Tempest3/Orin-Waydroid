@@ -53,6 +53,28 @@ choose() {  # choose "question" default(y|n) → 0 for yes. Unlike ask, --yes (o
   else read -r -p "$1 [$([ "$def" = y ] && echo Y/n || echo y/N)] " a || true; a=${a:-$def}; fi
   [[ $a =~ ^[Yy] ]]
 }
+# Boot disk. Everything is installed on the running system's disk: /boot/Image-waydroid, /boot/initrd-waydroid
+# and a 'waydroid' entry cloned from 'primary' (same root=, so it boots the same partition). That works on a
+# microSD card, an NVMe SSD or a USB drive alike, as long as 'primary' boots this system.
+resolve_dev() {  # resolve_dev <root= value | /dev/path> → /dev/<partition> (empty if unknown)
+  local s=$1 l=
+  case $s in
+    PARTUUID=*) l=/dev/disk/by-partuuid/${s#PARTUUID=}; [ -e "$l" ] || l=/dev/disk/by-partuuid/$(tr A-Z a-z <<<"${s#PARTUUID=}");;
+    UUID=*) l=/dev/disk/by-uuid/${s#UUID=};; PARTLABEL=*) l=/dev/disk/by-partlabel/${s#PARTLABEL=};;
+    LABEL=*) l=/dev/disk/by-label/${s#LABEL=};; /dev/*) l=$s;;
+  esac
+  if [ -n "$l" ] && [ -e "$l" ]; then readlink -f "$l"; else findfs "$s" 2>/dev/null || true; fi
+}
+disk_kind() {  # disk_kind /dev/<partition> → "NVMe SSD" | "microSD card" | "eMMC" | "USB drive" | "disk"
+  local d; d=$(lsblk -no PKNAME "$1" 2>/dev/null | head -1); d=${d:-$(basename "$1")}
+  case $d in
+    nvme*) echo "NVMe SSD";;
+    mmcblk*) [ "$(cat /sys/block/$d/device/type 2>/dev/null)" = MMC ] && echo eMMC || echo "microSD card";;
+    *) [ "$(lsblk -dno TRAN /dev/$d 2>/dev/null)" = usb ] && echo "USB drive" || echo disk;;
+  esac
+}
+root_dev() { resolve_dev "$(findmnt -no SOURCE /)"; }   # the partition this system runs from
+
 sha256_check() {  # sha256_check file expected
   echo "$2  $1" | sha256sum -c --status - || die "checksum mismatch: $1"
 }
