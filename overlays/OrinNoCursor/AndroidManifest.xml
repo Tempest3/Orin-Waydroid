@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Transparent mouse pointer. Waydroid passes Android's pointer image to the Wayland compositor as the cursor
+     (wl_pointer_set_cursor); headless sway composites it into the frames wayvnc sends, so it shows over VNC. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.orinwaydroid.overlay.nocursor">
+    <overlay android:targetPackage="android" android:isStatic="true" android:priority="900" />
+    <application android:hasCode="false" />
+</manifest>

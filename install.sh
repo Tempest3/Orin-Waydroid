@@ -6,6 +6,7 @@
 #   sudo ./install.sh kernel       install the Waydroid kernel as an extra boot entry
 #   sudo ./install.sh waydroid     install + initialise Waydroid (LineageOS 20, GAPPS) — needs the new kernel
 #   sudo ./install.sh gpu          enable GPU acceleration (NVK + Zink overlay)    | gpu-off: back to software
+#   sudo ./install.sh ui           UI overlays for VNC: no mouse pointer, even + taller nav bar | ui-off: remove
 #   sudo ./install.sh gapps-id     print the Google Services ID to register the device for the Play Store
 #        ./install.sh status       show what is installed
 #   sudo ./install.sh uninstall    remove everything this script added (stock kernel is never touched)
@@ -25,7 +26,7 @@ while [ $# -gt 0 ]; do
     --from) FROM=$2; shift 2;;
     --make-default) MAKE_DEFAULT=1; shift;;
     --yes|-y) export OW_YES=1; shift;;
-    -h|--help) sed -n 2,17p "$0"; exit 0;;
+    -h|--help) sed -n 2,18p "$0"; exit 0;;
     *) args+=("$1"); shift;;
   esac
 done
@@ -95,6 +96,8 @@ case $CMD in
   waydroid)  do_waydroid;;
   gpu)       do_gpu;;
   gpu-off)   need_root; bash "$HERE/jetson/gpu.sh" undo;;
+  ui)        need_root; bash "$HERE/jetson/ui.sh" apply;;
+  ui-off)    need_root; bash "$HERE/jetson/ui.sh" undo;;
   gapps-id)  need_root; bash "$HERE/jetson/gapps-id.sh";;
   status)    bash "$HERE/jetson/status.sh";;
   uninstall) need_root; bash "$HERE/jetson/uninstall.sh";;

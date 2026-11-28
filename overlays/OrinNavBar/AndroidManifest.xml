@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Evenly spaced 3-button navigation. Waydroid's SystemUI uses a desktop layout
+     (back,home,left;space;right,recent: back+home at the left edge, recents at the right edge). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.orinwaydroid.overlay.navbar">
+    <overlay android:targetPackage="com.android.systemui" android:isStatic="true" android:priority="900" />
+    <application android:hasCode="false" />
+</manifest>

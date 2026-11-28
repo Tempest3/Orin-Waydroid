@@ -54,6 +54,7 @@ The first start downloads Play Store / Play Services updates; let them finish be
 | `sudo ./install.sh check` | preflight only, changes nothing |
 | `./install.sh status` | what is installed / running |
 | `sudo ./install.sh gpu-off` | back to software rendering (SwiftShader) |
+| `sudo ./install.sh ui` | for VNC use: hide the mouse pointer, evenly spaced and taller (112dp) 3-button nav bar; `ui-off` removes it. Restart Android afterwards |
 | `sudo ./install.sh uninstall` | remove the kernel entry, GPU overlay and (optionally) Waydroid |
 
 ## What it changes
@@ -69,6 +70,9 @@ The first start downloads Play Store / Play Services updates; let them finish be
   matching Android properties in `/var/lib/waydroid/waydroid.cfg` (backup: `waydroid.cfg.pre-orin-waydroid`).
 - **Input** — mouse-to-touch conversion (`persist.waydroid.fake_touch`) for The Tower, whose drags and swipes
   otherwise ignore the mouse; only set if you haven't set it yourself (docs/TROUBLESHOOTING.md).
+
+- **UI overlays** (only with `install.sh ui`) — three static resource overlays (`overlays/*.apk`, sources in
+  `overlays/*/`, built by `build/overlays.sh`) in `/var/lib/waydroid/overlay/system/product/overlay`.
 
 Details: [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md). Problems: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 

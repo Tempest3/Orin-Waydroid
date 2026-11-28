@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Taller navigation bar (easier to hit over VNC from a phone). The framework default at Waydroid's density 180 is
+     56dp = 63 px of 2400; a phone's bar is 48dp at ~420 dpi = 126 px, which is what 112dp gives here. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.orinwaydroid.overlay.navbarheight">
+    <overlay android:targetPackage="android" android:isStatic="true" android:priority="901" />
+    <application android:hasCode="false" />
+</manifest>

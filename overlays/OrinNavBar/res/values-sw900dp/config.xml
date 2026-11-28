@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- AOSP phone default (frameworks/base/packages/SystemUI/res/values/config.xml). Same value in values-sw600dp
+         and values-sw900dp: SystemUI has its own sw600dp/sw900dp layouts, which win over an overlay default. -->
+    <string name="config_navBarLayout" translatable="false">left[.5W],back[1WC];home;recent[1WC],right[.5W]</string>
+</resources>
