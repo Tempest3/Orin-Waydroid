@@ -7,6 +7,7 @@ need_root
 [ "$(uname -r)" = "$KREL" ] && die "you are running the Waydroid kernel — reboot into 'primary' first"
 if [ -f /var/lib/waydroid/waydroid.cfg ]; then
   bash "$HERE/jetson/gpu.sh" undo || true
+  bash "$HERE/jetson/ui.sh" undo || true
 fi
 if command -v waydroid >/dev/null && ask "Also remove Waydroid and ALL Android data (apps, accounts, images)?" n; then
   waydroid session stop 2>/dev/null || true

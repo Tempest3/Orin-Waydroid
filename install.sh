@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # orin-waydroid installer — run ON THE JETSON (Orin Nano dev kit, JetPack 7.2 / L4T R39.2).
 #
-#   sudo ./install.sh              guided install: check → kernel → (reboot) → waydroid → gpu
+#   sudo ./install.sh              guided install: check → kernel → (reboot) → waydroid → gpu → ui
 #   sudo ./install.sh check        preflight checks only (changes nothing)
 #   sudo ./install.sh kernel       install the Waydroid kernel as an extra boot entry
 #   sudo ./install.sh waydroid     install + initialise Waydroid (LineageOS 20, GAPPS) — needs the new kernel
 #   sudo ./install.sh gpu          enable GPU acceleration (NVK + Zink overlay)    | gpu-off: back to software
-#   sudo ./install.sh ui           UI overlays for VNC: no mouse pointer, even + taller nav bar | ui-off: remove
+#   sudo ./install.sh ui           UI tweaks (default in the guided install): no mouse pointer, phone-style
+#                                  3-button nav bar, taller and always visible        | ui-off: remove
 #   sudo ./install.sh gapps-id     print the Google Services ID to register the device for the Play Store
 #        ./install.sh status       show what is installed
 #   sudo ./install.sh uninstall    remove everything this script added (stock kernel is never touched)
@@ -14,18 +15,21 @@
 # Options: --from <dir|url>  where release tarballs come from (default: ./dist, then $OW_RELEASE_URL)
 #          --make-default    make the Waydroid kernel the default boot entry (stock stays as fallback)
 #          --yes             answer yes to prompts
+#          --no-ui           guided install: skip the UI tweaks
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/lib/common.sh"
 STATE=/var/lib/orin-waydroid
 FROM=${OW_FROM:-}
 MAKE_DEFAULT=0
+UI=1
 args=()
 while [ $# -gt 0 ]; do
   case $1 in
     --from) FROM=$2; shift 2;;
     --make-default) MAKE_DEFAULT=1; shift;;
     --yes|-y) export OW_YES=1; shift;;
+    --no-ui) UI=0; shift;;
     -h|--help) sed -n 2,18p "$0"; exit 0;;
     *) args+=("$1"); shift;;
   esac
@@ -72,6 +76,7 @@ do_guided() {
   fi
   command -v waydroid >/dev/null && [ -f /var/lib/waydroid/waydroid.cfg ] || do_waydroid
   do_gpu
+  if [ "$UI" = 1 ]; then do_ui; else say "Skipping the UI tweaks (--no-ui); add them later with: sudo $0 ui"; fi
   cat <<EOF
 
 ${C_B}Done.${C_0} Start Android from your desktop session (not as root):
@@ -86,6 +91,7 @@ do_kernel() {
   bash "$HERE/jetson/install-kernel.sh" "$t"
 }
 do_waydroid() { need_root; running_waydroid_kernel || die "boot the Waydroid kernel first (uname -r = $(uname -r))"; bash "$HERE/jetson/setup-waydroid.sh"; }
+do_ui()       { need_root; bash "$HERE/jetson/ui.sh" apply; }
 do_gpu()      { need_root; local t; t=$(fetch_artifact "$ART_MESA"); bash "$HERE/jetson/gpu.sh" apply "$t"; }
 
 mkdir -p "$STATE" 2>/dev/null || true
@@ -96,7 +102,7 @@ case $CMD in
   waydroid)  do_waydroid;;
   gpu)       do_gpu;;
   gpu-off)   need_root; bash "$HERE/jetson/gpu.sh" undo;;
-  ui)        need_root; bash "$HERE/jetson/ui.sh" apply;;
+  ui)        do_ui;;
   ui-off)    need_root; bash "$HERE/jetson/ui.sh" undo;;
   gapps-id)  need_root; bash "$HERE/jetson/gapps-id.sh";;
   status)    bash "$HERE/jetson/status.sh";;

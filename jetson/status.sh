@@ -13,4 +13,7 @@ if command -v waydroid >/dev/null; then
   if [ -f /var/lib/waydroid/overlay/vendor/lib64/hw/vulkan.nouveau.so ] && grep -q 'minigbm_gbm_mesa' "$CFG" 2>/dev/null; then
     echo "  rendering:        GPU (NVK + Zink, $(grep -m1 drm_device "$CFG" | cut -d= -f2 | tr -d ' '))"
   else echo "  rendering:        software / Waydroid default"; fi
+  ui=$(for n in OrinNoCursor OrinNavBar OrinNavBarHeight; do [ -f "$UI_OVERLAY_DIR/$n/$n.apk" ] && printf '%s ' "$n"; done
+       [ -f "$UI_RC" ] && printf 'navbar-visible')
+  echo "  UI tweaks:        ${ui:-none (sudo ./install.sh ui)}"
 else echo "  waydroid:         not installed"; fi

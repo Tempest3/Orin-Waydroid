@@ -12,6 +12,9 @@ WAYDROID_VERSION=1.6.3          # patches/waydroid/0001 is written against this 
 # Apps that get Waydroid's mouse-to-touch conversion (persist.waydroid.fake_touch, comma-separated). Unity games
 # like The Tower accept mouse clicks but ignore mouse drags/swipes. Only a default: `waydroid prop set` wins.
 FAKE_TOUCH_APPS=com.TechTreeGames.TheTower
+# UI tweaks for headless/VNC use (jetson/ui.sh): static overlays + an init script in Waydroid's root overlay.
+UI_OVERLAY_DIR=/var/lib/waydroid/overlay/system/product/overlay
+UI_RC=/var/lib/waydroid/overlay/system/etc/init/orin-waydroid-ui.rc
 
 # Upstream sources (pinned + checksummed; used by build/fetch.sh).
 L4T_SOURCES_URL=https://developer.nvidia.com/downloads/embedded/l4t/r39_release_v2.0/sources/public_sources.tbz2
